@@ -32,7 +32,8 @@
   html, body, #map { height: 100%; margin: 0; font-family: Pretendard, 'Malgun Gothic', sans-serif; }
   /* ⚠️ 색은 부모 앱 lib/theme.ts 의 값을 **손으로 옮긴 사본**이다. 프레임은 별도 오리진 정적 HTML 이라
      theme.ts 를 import 할 수 없다. theme 를 바꾸면 여기도 같이 바꿀 것 — scripts/tests/mapFilters.test.ts 가 대조한다.
-       #0F7560 = colors.brandText(라이트) = colors.brand(brand-600). 흰 글자 5.62:1.
+       #075545 = colors.brand = colors.brandText = colors.focus(모두 라이트) — brand-800(DR-74 리뉴얼 R1b, 예전 버튼 녹색 brand-600 에서 바꿨다). 흰 글자 8.77:1.
+       프레임에는 다크 모드가 없다(지도 타일·팝업이 라이트 고정) — 라이트 값만 옮긴다.
        예전 #0E8C72(규정 원색)는 흰 글자 4.19:1 로 AA 미달이라 핀·클러스터 면에서 뺐다(패키지 §2-3).
        #FAF9F7 = colors.bg · #5F5B54 = colors.muted · #6B665D = colors.subtle · #191F28 = colors.text */
   body { background: #FAF9F7; }
@@ -42,7 +43,7 @@
     border: 1.6px solid #fff; box-shadow: 0 2px 5px rgba(28,25,20,.3); cursor: pointer;
     font-variant-numeric: tabular-nums }
   .pin::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -4px; border: 4px solid transparent }
-  .pin.priced { background: #0F7560; color: #fff } .pin.priced::after { border-top-color: #0F7560 }
+  .pin.priced { background: #075545; color: #fff } .pin.priced::after { border-top-color: #075545 }
   .pin.plain { background: #465059; color: #fff } .pin.plain::after { border-top-color: #465059 }
 
   /* ── 클러스터(패키지 §4-5, DR-69) ─────────────────────────────────────
@@ -59,14 +60,14 @@
     transition: transform 160ms cubic-bezier(.2,0,0,1) }
   .sc-hit:hover .sc { transform: scale(1.06) }
   /* 키보드 포커스 링 — Leaflet 은 바깥 .leaflet-marker-icon 이 포커스를 받는다(outline:none 금지) */
-  .leaflet-marker-icon:focus-visible, .sc-hit:focus-visible { outline: 3px solid #0F7560; outline-offset: 2px }
+  .leaflet-marker-icon:focus-visible, .sc-hit:focus-visible { outline: 3px solid #075545; outline-offset: 2px }
   @media (prefers-reduced-motion: reduce) { .sc { transition: none } .sc-hit:hover .sc { transform: none } }
   .me { width: 18px; height: 18px; border-radius: 50%; background: #2A7FFF; border: 3px solid #fff;
     box-shadow: 0 0 0 4px rgba(42,127,255,.3) }
   .lp { font-size: 13px; line-height: 1.5; padding: 10px 12px; min-width: 150px }
   .lp b { font-size: 14px }
-  .lp a { color: #0F7560; font-weight: 700; text-decoration: underline; display: inline-block; padding: 6px 0 }
-  .lp .mm { color: #0F7560; font-weight: 700; font-size: 12px }
+  .lp a { color: #075545; font-weight: 700; text-decoration: underline; display: inline-block; padding: 6px 0 }
+  .lp .mm { color: #075545; font-weight: 700; font-size: 12px }
   .lp .meta { color: #5F5B54 }
   .lp .ref { color: #6B665D; font-size: 12px }
   #diag { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
@@ -352,10 +353,10 @@
           lastFitW = 1; lastFitH = 1; // 단일 지점은 재조정 대상이 아니다
           if (d.approx) {
             new naver.maps.Circle({ map: map, center: ll, radius: 200,
-              strokeColor: '#0F7560', strokeWeight: 2, fillColor: '#0F7560', fillOpacity: 0.15 });
+              strokeColor: '#075545', strokeWeight: 2, fillColor: '#075545', fillOpacity: 0.15 });
           } else {
             new naver.maps.Marker({ position: ll, map: map, icon: { content:
-              '<div style="background:#0F7560;border:2px solid #fff;border-radius:50% 50% 50% 0;width:22px;height:22px;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.45)"></div>',
+              '<div style="background:#075545;border:2px solid #fff;border-radius:50% 50% 50% 0;width:22px;height:22px;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.45)"></div>',
               anchor: new naver.maps.Point(11, 22) } });
           }
         },
@@ -427,11 +428,11 @@
         lastFitW = 1; lastFitH = 1;
         var nm = String(d.name == null ? '' : d.name);
         if (d.approx) {
-          L.circle([d.lat, d.lng], { radius: 200, color: '#0F7560', weight: 2, fillColor: '#0F7560', fillOpacity: .15 })
+          L.circle([d.lat, d.lng], { radius: 200, color: '#075545', weight: 2, fillColor: '#075545', fillOpacity: .15 })
             .addTo(map).bindPopup(esc(nm) + ' (대략 위치)');
         } else {
           L.marker([d.lat, d.lng], { icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 22],
-            html: '<div style="background:#0F7560;border:2px solid #fff;border-radius:50% 50% 50% 0;width:22px;height:22px;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.45)"></div>' }) })
+            html: '<div style="background:#075545;border:2px solid #fff;border-radius:50% 50% 50% 0;width:22px;height:22px;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.45)"></div>' }) })
             .addTo(map).bindPopup(esc(nm));
         }
       },
