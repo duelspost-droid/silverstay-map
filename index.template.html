@@ -45,6 +45,10 @@
   .pin::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -4px; border: 4px solid transparent }
   .pin.priced { background: #075545; color: #fff } .pin.priced::after { border-top-color: #075545 }
   .pin.plain { background: #465059; color: #fff } .pin.plain::after { border-top-color: #465059 }
+  /* 정보 부족 시설(list_tier = MAP_ONLY, DR-89 오너 결정 2026-10-31 '회색처럼 조금 다르게 표기해서 제대로 정보가 부족하다는 느낌을') —
+     크기·모양은 그대로 두고(겹침이 달라지면 안 된다) 색만 회색으로. 연회색 면 #E9EAEC 위 진회색 글자 #4A5058 = 6.8:1(AA 4.5 이상, 시험이 대조한다).
+     녹색 핀과 한눈에 구분되되, 눌리지 않는 것처럼 보이지는 않게 흰 테두리·그림자는 다른 핀과 같다. */
+  .pin.dim { background: #E9EAEC; color: #4A5058 } .pin.dim::after { border-top-color: #E9EAEC }
 
   /* ── 클러스터(패키지 §4-5, DR-69) ─────────────────────────────────────
      · 지름 5단계 34/42/50/58/66px(개수 구간은 아래 CLUSTER_BANDS 주석) · 화면 폭의 약 8% 를 넘지 않게 압축
@@ -58,6 +62,9 @@
     font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
     box-shadow: 0 2px 4px rgba(28,25,20,.06), 0 6px 16px rgba(28,25,20,.07);
     transition: transform 160ms cubic-bezier(.2,0,0,1) }
+  /* 정보 부족 시설만 묶은 클러스터(DR-89) — 일반 클러스터와 **절대 섞지 않는다**(초록 '124' 안에 정보 부족 시설이 숨어 있으면 회색 핀을 둔 뜻이 사라진다).
+     크기·구간·누르는 영역·테두리는 .sc 그대로, 면과 글자만 .pin.dim 과 같은 회색 쌍 */
+  .sc.dim { background: #E9EAEC; color: #4A5058 }
   .sc-hit:hover .sc { transform: scale(1.06) }
   /* 키보드 포커스 링 — Leaflet 은 바깥 .leaflet-marker-icon 이 포커스를 받는다(outline:none 금지) */
   .leaflet-marker-icon:focus-visible, .sc-hit:focus-visible { outline: 3px solid #075545; outline-offset: 2px }
@@ -89,7 +96,7 @@
 (function () {
   'use strict';
 
-  var BUILD = 'naver-6'; // DR-69 클러스터 5단계·색 토큰 — 프레임을 고쳤는데 그대로면 ready.build 부터 확인
+  var BUILD = 'naver-7'; // DR-89 회색 핀·정보 부족 클러스터 분리(naver-6: DR-69 클러스터 5단계·색 토큰) — 프레임을 고쳤는데 그대로면 ready.build 부터 확인
   var NAVER_KEY = '__NAVER_KEY__';
   var TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   var TILE_ATTRIB = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
@@ -129,11 +136,17 @@
   }
   function pinHtml(f) {
     var priced = !!f.mm;
-    return '<div class="pin ' + (priced ? 'priced' : 'plain') + '">'
+    // 정보 부족 시설(f.dim, DR-89)은 회색 핀 — 금액을 안 싣는 곳(mm null)이라 글자는 분류명('재가돌봄' 등) 그대로다.
+    return '<div class="pin ' + (f.dim ? 'dim' : priced ? 'priced' : 'plain') + '">'
       + esc(priced ? fmtMonthly(f.mm) : (f.cat || '시설')) + '</div>';
   }
   function popupHtml(f) {
     var mm = fmtMonthly(f.mm);
+    // 정보 부족 시설(DR-89)은 팝업에도 '왜 회색인지'를 한 줄로 — 금액 줄이 하나라도 있으면 '비용 정보가 없다'고 하면 앞뒤가 안 맞아 '자세한'으로 바꾼다.
+    //   옛 앱(dim 없음)이면 이 줄이 없다.
+    var dimNote = f.dim
+      ? '<br><span class="ref">공공 명부 기준 · 사진·' + ((mm || f.lt || f.lh || f.ow) ? '자세한' : '비용') + ' 정보가 아직 없어요</span>'
+      : '';
     return '<div class="lp"><b>' + esc(f.name) + '</b><br>'
       + '<span class="meta">' + (f.cat ? esc(f.cat) + ' · ' : '') + esc(f.region) + '</span>'
       + (mm ? '<br><span class="mm">' + mm + '~</span> <span class="ref">참고가</span>'
@@ -147,6 +160,7 @@
           + esc(f.ln || '일반 본인부담 기준(식대 포함), 간병비는 별도') + '</span>'
         // 분양형(오너 지시 2026-10-20 '분양형은 분양형으로') — 관리비를 금액으로 그리지 않는다. 옛 앱은 ow 를 안 보내 이 줄이 없다.
         : f.ow ? '<br><span class="meta">분양형</span> <span class="ref">비용 구조 다름</span>' : '')
+      + dimNote
       + '<br><a href="#" onclick="window.__sel(&#39;' + uuidOnly(f.id) + '&#39;);return false;">상세 보기 &rsaquo;</a></div>';
   }
 
@@ -177,11 +191,13 @@
     return Math.round(34 + (s - 34) * (cap - 34) / (66 - 34));
   }
   function clusterFont(size) { return size >= 58 ? 16 : size >= 50 ? 14 : 13; }  // 숫자 13px 이상
-  function clusterHtml(size, countText) {
+  // 스크린리더용 — 정보 부족 클러스터(dim)는 일반 클러스터와 다른 말로 읽어야 한다(색만으로 구분하지 않는다).
+  function clusterLabel(count, dim) { return (dim ? '정보 부족 시설 ' : '시설 ') + count + '곳 묶음 — 누르면 확대'; }
+  function clusterHtml(size, countText, dim) {
     var hit = Math.max(TAP_MIN, size);
-    var label = countText ? ' role="img" aria-label="시설 ' + countText + '곳 묶음 — 누르면 확대"' : '';
+    var label = countText ? ' role="img" aria-label="' + clusterLabel(countText, dim) + '"' : '';
     return '<div class="sc-hit"' + label + ' style="width:' + hit + 'px;height:' + hit + 'px">'
-      + '<div class="sc" style="width:' + size + 'px;height:' + size + 'px;font-size:' + clusterFont(size) + 'px">'
+      + '<div class="sc' + (dim ? ' dim' : '') + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + clusterFont(size) + 'px">'
       + '<span>' + countText + '</span></div></div>';
   }
   var lastCap = 0;  // 지도 폭이 바뀌어 상한이 달라지면 클러스터 아이콘을 다시 만든다(refit 참조)
@@ -263,30 +279,38 @@
       });
       naver.maps.Event.addListener(map, 'dragstart', function () { if (!fitting) userMoved = true; });
       naver.maps.Event.addListener(map, 'zoom_start', function () { if (!fitting) userMoved = true; });
-      var markers = [], cluster = null, meMarker = null, info = null;
+      // 일반 시설과 정보 부족 시설(dim, DR-89)은 마커 목록·클러스터러를 따로 둔다 — 한 클러스터러에 섞으면 초록 숫자 안에 정보 부족 시설이 숨는다.
+      var markers = [], cluster = null, dimMarkers = [], clusterDim = null, meMarker = null, info = null;
+      // 겹칠 때 정보 부족 시설이 일반 핀·클러스터 **아래**로 가게 zIndex 를 나눈다. 둘 다 양수로 둔다 — 음수는 마커 컨테이너가
+      // 쌓임 맥락을 만들지 않으면 타일 뒤로 숨을 수 있어 확인하지 못한 채 쓰지 않는다(나 마커는 1000 으로 이미 양수에서 잘 동작).
+      var Z_NORMAL = 10, Z_DIM = 5, Z_INFO = 1000;
       // 클러스터 아이콘 5장 — 숫자는 stylingFunction 이 클러스터마다 채운다(아이콘 HTML 은 공유된다).
-      function naverIcons(cap) {
+      function naverIcons(cap, dim) {
         var out = [];
         for (var b = 0; b < CLUSTER_SIZES.length; b++) {
           var size = clusterSize(b, cap), hit = Math.max(TAP_MIN, size);
-          out.push({ content: clusterHtml(size, ''), size: new naver.maps.Size(hit, hit), anchor: new naver.maps.Point(hit / 2, hit / 2) });
+          out.push({ content: clusterHtml(size, '', dim), size: new naver.maps.Size(hit, hit), anchor: new naver.maps.Point(hit / 2, hit / 2) });
         }
         return out;
       }
       // ⚠️ 매번 **새 함수**를 돌려준다 — restyle 에서 같은 함수를 다시 넣으면 KVO 가 바뀐 줄 몰라 숫자를 다시 안 쓴다.
-      function naverStyling() {
+      function naverStyling(dim) {
         return function (cm, count) {
+          if (cm.setZIndex) cm.setZIndex(dim ? Z_DIM : Z_NORMAL);
           var root = cm.getElement && cm.getElement();
           var el = root && root.querySelector('span');
           if (el) el.innerText = String(count);
           var hitEl = root && root.querySelector('.sc-hit');
-          if (hitEl) { hitEl.setAttribute('role', 'img'); hitEl.setAttribute('aria-label', '시설 ' + count + '곳 묶음 — 누르면 확대'); }
+          if (hitEl) { hitEl.setAttribute('role', 'img'); hitEl.setAttribute('aria-label', clusterLabel(count, dim)); }
         };
       }
       function clear() {
         markers.forEach(function (m) { m.setMap(null); });
         markers = [];
+        dimMarkers.forEach(function (m) { m.setMap(null); });
+        dimMarkers = [];
         if (cluster) { cluster.setMap(null); cluster = null; }
+        if (clusterDim) { clusterDim.setMap(null); clusterDim = null; }
       }
       impl = {
         size: function () { var s2 = map.getSize(); return [s2.width, s2.height]; },
@@ -296,7 +320,10 @@
         },
         resize: function () { try { naver.maps.Event.trigger(map, 'resize'); } catch (e) { /* noop */ } },
         // icons 를 먼저, 숫자 채우는 함수를 나중에 — 아이콘이 바뀌면 숫자 칸이 비므로 순서가 중요하다.
-        restyle: function () { if (cluster) { cluster.setIcons(naverIcons(lastCap)); cluster.setStylingFunction(naverStyling()); } },
+        restyle: function () {
+          if (cluster) { cluster.setIcons(naverIcons(lastCap, false)); cluster.setStylingFunction(naverStyling(false)); }
+          if (clusterDim) { clusterDim.setIcons(naverIcons(lastCap, true)); clusterDim.setStylingFunction(naverStyling(true)); }
+        },
         fit: function (cat) {
           var b = boundsOf(cat); if (!b) return;
           fitting = true;
@@ -314,28 +341,36 @@
             var mk = new naver.maps.Marker({
               position: new naver.maps.LatLng(f.lat, f.lng),
               icon: { content: pinHtml(f), anchor: new naver.maps.Point(0, 0) },
+              zIndex: f.dim ? Z_DIM : Z_NORMAL,
             });
             (function (fac, marker) {
               naver.maps.Event.addListener(marker, 'click', function () {
                 if (info) info.close();
-                info = new naver.maps.InfoWindow({ content: popupHtml(fac), borderWidth: 0, disableAnchor: false });
+                // 말풍선은 모든 핀·클러스터(Z_NORMAL) 위에 — 핀에 zIndex 를 준 뒤로 기본값(0)이면 이웃 핀이 말풍선을 덮을 수 있다.
+                info = new naver.maps.InfoWindow({ content: popupHtml(fac), borderWidth: 0, disableAnchor: false, zIndex: Z_INFO });
                 info.open(map, marker);
               });
             })(f, mk);
-            markers.push(mk); shown++;
+            (f.dim ? dimMarkers : markers).push(mk); shown++;
           }
           var MC = window.MarkerClustering;
-          if (MC && markers.length) {
-            lastCap = clusterCap();
-            cluster = new MC({
-              map: map, markers: markers, disableClickZoom: false, minClusterSize: 2, maxZoom: 13, gridSize: 120,
-              indexGenerator: CLUSTER_BANDS.slice(),
-              icons: naverIcons(lastCap),
-              stylingFunction: naverStyling(),
-            });
-          } else {
-            markers.forEach(function (m) { m.setMap(map); });
+          lastCap = clusterCap();
+          // 일반·정보 부족을 각각 따로 묶는다(DR-89). 정보 부족이 없으면 clusterDim 은 만들지 않는다 — 일반만 있을 때의 동작은 예전과 같다.
+          function groupInto(list, dim) {
+            if (MC && list.length) {
+              return new MC({
+                map: map, markers: list, disableClickZoom: false, minClusterSize: 2, maxZoom: 13, gridSize: 120,
+                indexGenerator: CLUSTER_BANDS.slice(),
+                icons: naverIcons(lastCap, dim),
+                stylingFunction: naverStyling(dim),
+              });
+            }
+            list.forEach(function (m) { m.setMap(map); });
+            return null;
           }
+          // 정보 부족 먼저 — 같은 zIndex 로 겹치는 경우에도 일반이 뒤에 그려져 위에 온다.
+          clusterDim = groupInto(dimMarkers, true);
+          cluster = groupInto(markers, false);
           if (shown) impl.fit(cat);
           return shown;
         },
@@ -376,13 +411,23 @@
     var map = L.map('map', { zoomControl: true, preferCanvas: true }).setView([36.5, 127.8], 7);
     L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIB }).addTo(map);
     lastCap = clusterCap();
-    var cluster = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 60,
-      spiderfyOnMaxZoom: true, disableClusteringAtZoom: 16, showCoverageOnHover: false,
-      // 기본 아이콘(.marker-cluster-small/medium/large 3단계, 옅은 반투명 원)을 5단계 브랜드 원으로 바꾼다.
-      iconCreateFunction: function (c) {
-        var n = c.getChildCount(), size = clusterSize(bandOf(n), lastCap), hit = Math.max(TAP_MIN, size);
-        return L.divIcon({ className: '', html: clusterHtml(size, String(n)), iconSize: [hit, hit] });
-      } });
+    // 정보 부족 시설(dim, DR-89)은 전용 pane 에 둔다 — 마커 pane(600)보다 아래(590)라 일반 핀·클러스터가 항상 위에 온다.
+    //   zIndexOffset 으로는 클러스터 아이콘(L.MarkerCluster)에 오프셋을 줄 방법이 없어, 핀과 클러스터를 한 번에 내리려고 pane 을 나눴다.
+    //   팝업 pane(700)은 그대로 위라 말풍선은 가려지지 않는다.
+    map.createPane('dimPane').style.zIndex = 590;
+    // 일반/정보 부족을 **서로 다른 클러스터 그룹**으로 — 한 그룹에 섞으면 초록 '124' 안에 정보 부족 시설이 숨는다.
+    function makeGroup(dim) {
+      return L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 60,
+        spiderfyOnMaxZoom: true, disableClusteringAtZoom: 16, showCoverageOnHover: false,
+        clusterPane: dim ? 'dimPane' : 'markerPane',
+        // 기본 아이콘(.marker-cluster-small/medium/large 3단계, 옅은 반투명 원)을 5단계 브랜드 원으로 바꾼다(dim 은 회색).
+        iconCreateFunction: function (c) {
+          var n = c.getChildCount(), size = clusterSize(bandOf(n), lastCap), hit = Math.max(TAP_MIN, size);
+          return L.divIcon({ className: '', html: clusterHtml(size, String(n), dim), iconSize: [hit, hit] });
+        } });
+    }
+    var cluster = makeGroup(false), clusterDim = makeGroup(true);
+    map.addLayer(clusterDim);  // 정보 부족 먼저 — 같은 pane 이었어도 일반이 위에 오도록
     map.addLayer(cluster);
     map.on('dragstart', function () { if (!fitting) userMoved = true; });
     map.on('zoomstart', function () { if (!fitting) userMoved = true; });
@@ -394,7 +439,7 @@
         return { center: [Number(c.lat.toFixed(4)), Number(c.lng.toFixed(4))], zoom: map.getZoom(), size: [s.x, s.y] };
       },
       resize: function () { try { map.invalidateSize(false); } catch (e) { /* noop */ } },
-      restyle: function () { try { cluster.refreshClusters(); } catch (e) { /* noop */ } },
+      restyle: function () { try { cluster.refreshClusters(); clusterDim.refreshClusters(); } catch (e) { /* noop */ } },
       fit: function (cat) {
         var b = boundsOf(cat); if (!b) return;
         fitting = true;
@@ -403,14 +448,15 @@
         setTimeout(function () { fitting = false; }, 400);
       },
       render: function (cat) {
-        cluster.clearLayers();
+        cluster.clearLayers(); clusterDim.clearLayers();
         var shown = 0;
         for (var i = 0; i < facs.length; i++) {
           var f = facs[i];
           if (cat && f.k !== cat) continue;
-          var m = L.marker([f.lat, f.lng], { icon: L.divIcon({ className: '', html: pinHtml(f), iconSize: [1, 1], iconAnchor: [0, 0] }) });
+          var m = L.marker([f.lat, f.lng], { icon: L.divIcon({ className: '', html: pinHtml(f), iconSize: [1, 1], iconAnchor: [0, 0] }),
+            pane: f.dim ? 'dimPane' : 'markerPane' });
           m.bindPopup(popupHtml(f));
-          cluster.addLayer(m); shown++;
+          (f.dim ? clusterDim : cluster).addLayer(m); shown++;
         }
         if (shown) impl.fit(cat);
         return shown;
