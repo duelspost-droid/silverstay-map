@@ -52,17 +52,18 @@
 
   /* ── 클러스터(패키지 §4-5, DR-69) ─────────────────────────────────────
      · 지름 5단계 34/42/50/58/66px(개수 구간은 아래 CLUSTER_BANDS 주석) · 화면 폭의 약 8% 를 넘지 않게 압축
-     · 면 #096E5A(brand-700, 흰 글자 6.20:1 — 패키지 §4-5 원문) + opacity .94 + 흰 테두리 2px — 아래 지도 라벨('경기도' 등)이 비쳐 보이게
+     · 면 #191F28(먹색 = theme inkFace, 흰 글자 16.6:1) + opacity .94 + 흰 테두리 2px. 예전 초록 #096E5A 은 '초록 핀 = 월 참고가 있음' 안내와 같은 색이라
+       금액 없는 시설까지 든 묶음이 참고가 있는 곳처럼 읽혔다(오너 승인 2026-12-22). 진회색 핀 #465059('핀에 금액을 싣지 않음')과도 다른 색이다.
      · 숫자 13px 이상, tabular-nums
      · 보이는 원과 누르는 영역을 나눈다: .sc-hit 는 최소 48×48(토큰 --tap-min), .sc 가 보이는 원 */
   .sc-hit { display: flex; align-items: center; justify-content: center; background: transparent; cursor: pointer;
     border-radius: 50% }
   .sc { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 50%;
-    background: #096E5A; color: #fff; opacity: .94; border: 2px solid #fff; font-weight: 700; line-height: 1;
+    background: #191F28; color: #fff; opacity: .94; border: 2px solid #fff; font-weight: 700; line-height: 1;
     font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
     box-shadow: 0 2px 4px rgba(28,25,20,.06), 0 6px 16px rgba(28,25,20,.07);
     transition: transform 160ms cubic-bezier(.2,0,0,1) }
-  /* 정보 부족 시설만 묶은 클러스터(DR-89) — 일반 클러스터와 **절대 섞지 않는다**(초록 '124' 안에 정보 부족 시설이 숨어 있으면 회색 핀을 둔 뜻이 사라진다).
+  /* 정보 부족 시설만 묶은 클러스터(DR-89) — 일반 클러스터와 **절대 섞지 않는다**(먹색 '124' 안에 정보 부족 시설이 숨어 있으면 회색 핀을 둔 뜻이 사라진다).
      크기·구간·누르는 영역·테두리는 .sc 그대로, 면과 글자만 .pin.dim 과 같은 회색 쌍 */
   .sc.dim { background: #E9EAEC; color: #4A5058 }
   .sc-hit:hover .sc { transform: scale(1.06) }
@@ -96,7 +97,7 @@
 (function () {
   'use strict';
 
-  var BUILD = 'naver-7'; // DR-89 회색 핀·정보 부족 클러스터 분리(naver-6: DR-69 클러스터 5단계·색 토큰) — 프레임을 고쳤는데 그대로면 ready.build 부터 확인
+  var BUILD = 'naver-8'; // 숫자 원 중립색(naver-7: DR-89 회색 핀·정보 부족 클러스터 분리, naver-6: DR-69 클러스터 5단계·색 토큰) — 프레임을 고쳤는데 그대로면 ready.build 부터 확인
   var NAVER_KEY = '__NAVER_KEY__';
   var TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   var TILE_ATTRIB = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
@@ -415,12 +416,12 @@
     //   zIndexOffset 으로는 클러스터 아이콘(L.MarkerCluster)에 오프셋을 줄 방법이 없어, 핀과 클러스터를 한 번에 내리려고 pane 을 나눴다.
     //   팝업 pane(700)은 그대로 위라 말풍선은 가려지지 않는다.
     map.createPane('dimPane').style.zIndex = 590;
-    // 일반/정보 부족을 **서로 다른 클러스터 그룹**으로 — 한 그룹에 섞으면 초록 '124' 안에 정보 부족 시설이 숨는다.
+    // 일반/정보 부족을 **서로 다른 클러스터 그룹**으로 — 한 그룹에 섞으면 먹색 '124' 안에 정보 부족 시설이 숨는다.
     function makeGroup(dim) {
       return L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 60,
         spiderfyOnMaxZoom: true, disableClusteringAtZoom: 16, showCoverageOnHover: false,
         clusterPane: dim ? 'dimPane' : 'markerPane',
-        // 기본 아이콘(.marker-cluster-small/medium/large 3단계, 옅은 반투명 원)을 5단계 브랜드 원으로 바꾼다(dim 은 회색).
+        // 기본 아이콘(.marker-cluster-small/medium/large 3단계, 옅은 반투명 원)을 5단계 먹색 원으로 바꾼다(dim 은 회색).
         iconCreateFunction: function (c) {
           var n = c.getChildCount(), size = clusterSize(bandOf(n), lastCap), hit = Math.max(TAP_MIN, size);
           return L.divIcon({ className: '', html: clusterHtml(size, String(n), dim), iconSize: [hit, hit] });
